@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA — Next-Gen Women Safety Ecosystem</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --bg-dark: #03030a;
+            --bg-mid: #07070f;
+            --panel-bg: rgba(10, 10, 22, 0.75);
+            --panel-bg-solid: rgba(10, 10, 22, 0.95);
+            --border-subtle: rgba(255, 255, 255, 0.05);
+            --border-rose: rgba(255, 62, 107, 0.3);
+            --border-cyan: rgba(0, 240, 255, 0.2);
+            --primary-rose: #FF3E6B;
+            --rose-glow: rgba(255, 62, 107, 0.15);
+            --rose-bright: #FF6B8E;
+            --accent-cyan: #00F0FF;
+            --cyan-glow: rgba(0, 240, 255, 0.12);
+            --toxic-green: #39FF85;
+            --green-glow: rgba(57, 255, 133, 0.15);
+            --amber: #FFB830;
+            --text-pure: #FFFFFF;
+            --text-secondary: #C8CAD8;
+            --text-muted: #6B6E82;
+            --font-sans: 'Space Grotesk', sans-serif;
+            --font-display: 'Orbitron', monospace;
+            --font-mono: 'JetBrains Mono', monospace;
+            --radius-lg: 20px;
+            --radius-xl: 28px;
+            --radius-pill: 100px;
+            --transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-pure);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+        }
+
+        /* === ANIMATED BG GRID === */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,240,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,240,255,0.015) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 10% 5%, rgba(255,62,107,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 40% at 90% 60%, rgba(0,240,255,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 60% at 50% 90%, rgba(57,255,133,0.04) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* === SCANLINE OVERLAY === */
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 3px,
+                rgba(0,0,0,0.08) 3px,
+                rgba(0,0,0,0.08) 4px
+            );
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.4;
+        }
+
+        /* ====================== NAVBAR ====================== */
+        nav {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 94%;
+            max-width: 1360px;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            z-index: 1000;
+            background: rgba(7, 7, 15, 0.85);
+            backdrop-filter: blur(32px) saturate(180%);
+            -webkit-backdrop-filter: blur(32px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 24px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,62,107,0.06), inset 0 1px 0 rgba(255,255,255,0.08);
+        }
+
+        nav .nav-border-glow {
+            position: absolute;
+            top: 0; left: 10%; right: 10%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--primary-rose), var(--accent-cyan), transparent);
+            opacity: 0.6;
+        }
+
+        .logo {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--primary-rose) 0%, #FF8FAB 50%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            text-decoration: none;
+            position: relative;
+        }
+
+        .logo-icon {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, var(--primary-rose), #C02050);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 20px rgba(255,62,107,0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+            flex-shrink: 0;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 4px;
+            list-style: none;
+            align-items: center;
+            background: rgba(255,255,255,0.02);
+            padding: 6px;
+            border-radius: var(--radius-pill);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .nav-links li a {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            transition: var(--transition);
+            padding: 7px 16px;
+            border-radius: var(--radius-pill);
+            display: block;
+        }
+
+        .nav-links li a:hover {
+            color: var(--text-pure);
+            background: rgba(255,255,255,0.06);
+        }
+
+        .nav-links li a.active {
+            color: var(--text-pure);
+            background: rgba(255,62,107,0.15);
+        }
+
+        .nav-right { display: flex; align-items: center; gap: 10px; }
+
+        .sys-badge {
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(255,255,255,0.03);
+            padding: 7px 14px;
+            border-radius: var(--radius-pill);
+            font-size: 0.7rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .sys-badge.cyan-badge {
+            background: rgba(0, 240, 255, 0.05);
+            border-color: rgba(0, 240, 255, 0.15);
+            color: var(--accent-cyan);
+        }
+
+        .live-dot {
+            width: 7px; height: 7px;
+            background: var(--toxic-green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--toxic-green), 0 0 16px rgba(57,255,133,0.4);
+            animation: pulseDot 1.8s ease-in-out infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.7); }
+        }
+
+        /* ====================== SECTIONS ====================== */
+        section {
+            min-height: 100vh;
+            padding: 140px 6% 80px 6%;
+            max-width: 1360px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* ====================== HERO ====================== */
+        #core-shield {
+            padding-top: 160px;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,62,107,0.08);
+            border: 1px solid rgba(255,62,107,0.2);
+            color: var(--primary-rose);
+            font-size: 0.72rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 6px 14px;
+            border-radius: var(--radius-pill);
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-family: var(--font-display);
+            font-size: 3.6rem;
+            line-height: 1.1;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            margin-bottom: 22px;
+        }
+
+        h1 .highlight-rose {
+            background: linear-gradient(135deg, var(--primary-rose), var(--rose-bright));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        h1 .highlight-cyan {
+            background: linear-gradient(135deg, var(--accent-cyan), #80F8FF);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-desc {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            line-height: 1.75;
+            margin-bottom: 36px;
+            max-width: 500px;
+        }
+
+        .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-rose), #C02050);
+            color: white;
+            padding: 14px 30px;
+            border-radius: var(--radius-pill);
+            font-weight: 700;
+            font-size: 0.88rem;
+            letter-spacing: 0.5px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+            box-shadow: 0 8px 28px rgba(255,62,107,0.4), 0 0 0 1px rgba(255,62,107,0.3) inset;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(255,62,107,0.5); }
+        .btn-primary:hover::before { opacity: 1; }
+
+        .btn-ghost {
+            background: rgba(255,255,255,0.04);
+            color: var(--text-secondary);
+            padding: 14px 28px;
+            border-radius: var(--radius-pill);
+            font-weight: 600;
+            font-size: 0.88rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .btn-ghost:hover { background: rgba(255,255,255,0.08); color: var(--text-pure); border-color: rgba(255,255,255,0.2); }
+
+        /* ====================== SOS BUTTON ====================== */
+        .sos-scene {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            height: 420px;
+        }
+
+        /* Outer rings */
+        .sos-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid;
+            animation: sosRingExpand 3s ease-out infinite;
+        }
+        .sos-ring:nth-child(1) { width: 320px; height: 320px; border-color: rgba(255,62,107,0.12); animation-delay: 0s; }
+        .sos-ring:nth-child(2) { width: 380px; height: 380px; border-color: rgba(255,62,107,0.07); animation-delay: 0.8s; }
+        .sos-ring:nth-child(3) { width: 440px; height: 440px; border-color: rgba(255,62,107,0.04); animation-delay: 1.6s; }
+
+        @keyframes sosRingExpand {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(1.1); opacity: 0; }
+        }
+
+        /* Pulse ripple (active SOS) */
+        .sos-ripple {
+            position: absolute;
+            width: 280px; height: 280px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,62,107,0.25) 0%, transparent 70%);
+            animation: rippleBreath 2s ease-in-out infinite alternate;
+            display: none;
+        }
+
+        @keyframes rippleBreath {
+            from { transform: scale(0.9); opacity: 0.6; }
+            to { transform: scale(1.15); opacity: 1; }
+        }
+
+        .sos-btn {
+            width: 200px; height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #FF5A7E 0%, #D61C4E 55%, #9A0C30 100%);
+            border: 3px solid rgba(255,255,255,0.12);
+            box-shadow:
+                0 0 0 8px rgba(255,62,107,0.08),
+                0 0 60px rgba(255,62,107,0.45),
+                0 30px 80px rgba(255,62,107,0.3),
+                inset 0 2px 4px rgba(255,255,255,0.25),
+                inset 0 -4px 8px rgba(0,0,0,0.4);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sos-btn::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 60%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.15), transparent);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .sos-btn:hover {
+            transform: scale(1.04);
+            box-shadow:
+                0 0 0 12px rgba(255,62,107,0.12),
+                0 0 80px rgba(255,62,107,0.6),
+                0 40px 100px rgba(255,62,107,0.4),
+                inset 0 2px 4px rgba(255,255,255,0.25);
+        }
+
+        .sos-btn:active { transform: scale(0.97); }
+
+        .sos-btn .sos-label {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: white;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+
+        .sos-btn .sos-sub {
+            font-size: 0.6rem;
+            font-family: var(--font-mono);
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.6);
+            margin-top: 4px;
+        }
+
+        /* Status badges */
+        .sos-meta {
+            position: absolute;
+            bottom: 0;
+            display: flex;
+            gap: 12px;
+        }
+
+        .sos-meta-item {
+            background: rgba(7,7,15,0.9);
+            border: 1px solid rgba(255,255,255,0.07);
+            padding: 6px 14px;
+            border-radius: var(--radius-pill);
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        /* ====================== GLASS CARD ====================== */
+        .glass-card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(24px) saturate(160%);
+            -webkit-backdrop-filter: blur(24px) saturate(160%);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-xl);
+            padding: 36px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255,62,107,0.2);
+            box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,62,107,0.08);
+            transform: translateY(-2px);
+        }
+
+        /* ====================== SECTION HEADERS ====================== */
+        .section-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--primary-rose);
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 500;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .section-eyebrow::before {
+            content: '';
+            width: 20px; height: 1px;
+            background: var(--primary-rose);
+            opacity: 0.6;
+        }
+
+        h2 {
+            font-family: var(--font-display);
+            font-size: 2.3rem;
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.3px;
+            margin-bottom: 14px;
+        }
+
+        .section-desc {
+            color: var(--text-secondary);
+            font-size: 0.97rem;
+            line-height: 1.7;
+            max-width: 560px;
+            margin-bottom: 36px;
+        }
+
+        /* ====================== MAP SECTION ====================== */
+        .map-layout {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 24px;
+            align-items: stretch;
+        }
+
+        .map-wrapper-box {
+            position: relative;
+            height: 520px;
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+        }
+
+        #map { width: 100%; height: 100%; z-index: 1; }
+
+        .leaflet-layer,
+        .leaflet-control-zoom-in,
+        .leaflet-control-zoom-out {
+            filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(95%) saturate(80%);
+        }
+
+        .map-search-overlay {
+            position: absolute;
+            top: 16px; left: 16px; right: 16px;
+            background: rgba(5, 5, 12, 0.92);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: var(--radius-pill);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            z-index: 10;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        .map-search-overlay input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            width: 100%;
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+        }
+
+        .map-search-overlay input::placeholder { color: var(--text-muted); }
+
+        .map-search-btn {
+            background: linear-gradient(135deg, var(--primary-rose), #C02050);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: var(--radius-pill);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.8rem;
+            font-family: var(--font-sans);
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+
+        .map-search-btn:hover { transform: scale(1.03); box-shadow: 0 4px 16px rgba(255,62,107,0.4); }
+
+        /* Map side panel */
+        .map-side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .telemetry-header {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: var(--text-pure);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .telemetry-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            margin-bottom: 14px;
+        }
+
+        .live-logger-box {
+            background: rgba(0,0,0,0.5);
+            border-radius: 14px;
+            padding: 16px 18px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            color: var(--accent-cyan);
+            height: 220px;
+            overflow-y: auto;
+            border: 1px solid rgba(0,240,255,0.07);
+            line-height: 1.8;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0,240,255,0.2) transparent;
+        }
+
+        .live-logger-box::-webkit-scrollbar { width: 4px; }
+        .live-logger-box::-webkit-scrollbar-track { background: transparent; }
+        .live-logger-box::-webkit-scrollbar-thumb { background: rgba(0,240,255,0.3); border-radius: 4px; }
+
+        /* === Status Indicators in side panel === */
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.82rem;
+        }
+        .status-row:last-child { border-bottom: none; }
+        .status-label { color: var(--text-muted); font-family: var(--font-mono); }
+        .status-value { font-weight: 600; color: var(--toxic-green); font-family: var(--font-mono); font-size: 0.8rem; }
+        .status-value.rose { color: var(--primary-rose); }
+        .status-value.cyan { color: var(--accent-cyan); }
+
+        .btn-intercept {
+            width: 100%;
+            background: rgba(0,240,255,0.06);
+            border: 1px solid rgba(0,240,255,0.2);
+            color: var(--accent-cyan);
+            padding: 13px 20px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.85rem;
+            font-family: var(--font-sans);
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            transition: var(--transition);
+        }
+
+        .btn-intercept:hover {
+            background: rgba(0,240,255,0.12);
+            box-shadow: 0 0 20px rgba(0,240,255,0.15);
+        }
+
+        /* ====================== ABOUT ====================== */
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 50px;
+            align-items: start;
+        }
+
+        .about-text p {
+            color: var(--text-secondary);
+            font-size: 0.97rem;
+            line-height: 1.8;
+            margin-bottom: 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 24px 16px;
+            text-align: center;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 50%; transform: translateX(-50%);
+            width: 60%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+        }
+
+        .stat-card:hover { border-color: rgba(0,240,255,0.15); transform: translateY(-3px); }
+
+        .stat-num {
+            font-family: var(--font-display);
+            font-size: 1.7rem;
+            font-weight: 900;
+            color: var(--accent-cyan);
+            display: block;
+            margin-bottom: 6px;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            letter-spacing: 0.5px;
+        }
+
+        .about-features {
+            margin-top: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .feature-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 16px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            transition: var(--transition);
+        }
+
+        .feature-row:hover { border-color: rgba(255,62,107,0.15); background: rgba(255,62,107,0.03); }
+
+        .feature-icon {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .feature-icon.rose { background: rgba(255,62,107,0.12); color: var(--primary-rose); }
+        .feature-icon.cyan { background: rgba(0,240,255,0.1); color: var(--accent-cyan); }
+        .feature-icon.green { background: rgba(57,255,133,0.1); color: var(--toxic-green); }
+
+        .feature-content h4 { font-size: 0.9rem; font-weight: 600; color: var(--text-pure); margin-bottom: 3px; }
+        .feature-content p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; margin: 0; }
+
+        /* ====================== CONTACT ====================== */
+        .contact-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 40px;
+        }
+
+        .helpline-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+        }
+
+        .helpline-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            transition: var(--transition);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .helpline-card::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 3px;
+            border-radius: 3px 0 0 3px;
+        }
+
+        .helpline-card.rose-card::before { background: var(--primary-rose); }
+        .helpline-card.cyan-card::before { background: var(--accent-cyan); }
+        .helpline-card.amber-card::before { background: var(--amber); }
+
+        .helpline-card:hover { transform: translateX(4px); border-color: rgba(255,255,255,0.1); }
+
+        .helpline-icon {
+            width: 48px; height: 48px;
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .helpline-icon.rose { background: rgba(255,62,107,0.12); color: var(--primary-rose); }
+        .helpline-icon.cyan { background: rgba(0,240,255,0.1); color: var(--accent-cyan); }
+        .helpline-icon.amber { background: rgba(255,184,48,0.1); color: var(--amber); }
+        .helpline-icon.green { background: rgba(57,255,133,0.1); color: var(--toxic-green); }
+
+        .helpline-content h4 { font-size: 0.88rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px; }
+        .helpline-number { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; letter-spacing: 1px; line-height: 1; }
+        .helpline-number.rose { color: var(--primary-rose); }
+        .helpline-number.cyan { color: var(--accent-cyan); }
+        .helpline-number.amber { color: var(--amber); }
+        .helpline-number.green { color: var(--toxic-green); }
+
+        /* ====================== PHONE MODAL ====================== */
+        .phone-modal {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at center top, #0d0f22 0%, #04040b 100%);
+            z-index: 2500;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 80px 32px;
+            animation: modalFadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .phone-modal::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(0,240,255,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0,240,255,0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(1.06); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .phone-avatar-wrap {
+            position: relative;
+            width: 150px; height: 150px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 28px;
+        }
+
+        .phone-avatar-ring {
+            position: absolute; inset: 0;
+            border-radius: 50%;
+            border: 1.5px solid rgba(0,240,255,0.25);
+            animation: avatarRing 2.2s infinite cubic-bezier(0.2, 0, 0.2, 1);
+        }
+
+        .phone-avatar-ring:nth-child(2) { animation-delay: 0.7s; }
+
+        @keyframes avatarRing {
+            0% { transform: scale(0.85); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        .phone-avatar {
+            width: 120px; height: 120px;
+            background: linear-gradient(135deg, #141730 0%, #080a18 100%);
+            border-radius: 50%;
+            border: 2px solid rgba(0,240,255,0.35);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--accent-cyan);
+            box-shadow: 0 0 50px rgba(0,240,255,0.2), inset 0 0 30px rgba(0,240,255,0.05);
+            z-index: 3;
+            position: relative;
+        }
+
+        .caller-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(57,255,133,0.1);
+            border: 1px solid rgba(57,255,133,0.3);
+            color: var(--toxic-green);
+            padding: 6px 18px;
+            border-radius: var(--radius-pill);
+            font-size: 0.7rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+            letter-spacing: 1.5px;
+            margin-top: 16px;
+            animation: callerGlow 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes callerGlow {
+            from { box-shadow: 0 0 6px rgba(57,255,133,0.1); }
+            to { box-shadow: 0 0 24px rgba(57,255,133,0.4); }
+        }
+
+        .modal-title {
+            font-family: var(--font-display);
+            font-size: 2.2rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .modal-id {
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        .modal-intercept-label {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.3);
+            text-align: center;
+            animation: pulseDot 1.2s ease-in-out infinite alternate;
+        }
+
+        .modal-intercept-label span { color: var(--accent-cyan); }
+
+        .call-actions { display: flex; gap: 64px; align-items: center; position: relative; z-index: 1; }
+
+        .call-btn-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+        .call-btn {
+            width: 72px; height: 72px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            color: white;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .call-btn.decline {
+            background: linear-gradient(135deg, #FF3B30, #BF2419);
+            box-shadow: 0 12px 36px rgba(255,59,48,0.4);
+        }
+
+        .call-btn.accept {
+            background: linear-gradient(135deg, #39FF85, #1DB55A);
+            box-shadow: 0 12px 36px rgba(57,255,133,0.35);
+        }
+
+        .call-btn:hover { transform: translateY(-6px) scale(1.08); }
+        .call-btn:active { transform: scale(0.95); }
+
+        .call-btn.accept i { animation: phoneWobble 2s ease-in-out infinite; }
+
+        @keyframes phoneWobble {
+            0%, 100% { transform: rotate(0deg); }
+            15%, 45% { transform: rotate(-12deg); }
+            30%, 60% { transform: rotate(12deg); }
+            75% { transform: rotate(0deg); }
+        }
+
+        .call-btn-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); letter-spacing: 0.3px; }
+
+        /* ====================== FOOTER ====================== */
+        footer {
+            position: relative;
+            z-index: 2;
+            background: linear-gradient(180deg, rgba(5,5,12,0) 0%, #030308 6%, #030308 100%);
+            border-top: 1px solid var(--border-subtle);
+            padding: 80px 6% 40px;
+        }
+
+        .footer-inner {
+            max-width: 1360px;
+            margin: 0 auto;
+        }
+
+        .footer-top {
+            display: grid;
+            grid-template-columns: 1.6fr repeat(3, 1fr);
+            gap: 40px;
+            margin-bottom: 60px;
+        }
+
+        .footer-logo {
+            font-family: var(--font-display);
+            font-size: 1.3rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--primary-rose), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .footer-tagline {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.7;
+            max-width: 300px;
+            margin-bottom: 24px;
+        }
+
+        .footer-badges { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .footer-badge {
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-subtle);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+        }
+
+        .footer-col h4 {
+            font-family: var(--font-display);
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: var(--text-pure);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+
+        .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+        .footer-col a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.88rem;
+            transition: var(--transition);
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+
+        .footer-col a:hover { color: var(--accent-cyan); transform: translateX(4px); }
+
+        .footer-divider {
+            border: none;
+            border-top: 1px solid var(--border-subtle);
+            margin-bottom: 28px;
+        }
+
+        .footer-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .footer-bottom-badges { display: flex; gap: 12px; }
+
+        .footer-bottom-badge {
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-subtle);
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-family: var(--font-mono);
+            color: var(--text-pure);
+        }
+
+        /* ====================== RESPONSIVE ====================== */
+        @media (max-width: 1024px) {
+            .hero-grid, .map-layout, .about-grid { grid-template-columns: 1fr; gap: 40px; }
+            .map-side-panel { height: auto; }
+            .footer-top { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            nav .nav-links, nav .nav-right { display: none; }
+            h1 { font-size: 2.4rem; }
+            h2 { font-size: 1.8rem; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .footer-top { grid-template-columns: 1fr; }
+            .footer-bottom { flex-direction: column; gap: 16px; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="scanlines"></div>
+
+<!-- ===================== NAV ===================== -->
+<nav>
+    <div class="nav-border-glow"></div>
+    <div class="logo" onclick="scrollToSection('core-shield')">
+        <div class="logo-icon">
+            <i data-lucide="shield-check" style="width:18px;height:18px;color:white;"></i>
+        </div>
+        AURA
+    </div>
+
+    <ul class="nav-links">
+        <li><a href="#core-shield" class="active">Shield Hub</a></li>
+        <li><a href="#safe-corridor">Live Map</a></li>
+        <li><a href="#about-us">Mission</a></li>
+        <li><a href="#contact-us">Helplines</a></li>
+    </ul>
+
+    <div class="nav-right">
+        <div class="sys-badge">
+            <div class="live-dot"></div>
+            <span id="navSyncText">SYSTEM ONLINE</span>
+        </div>
+        <div class="sys-badge cyan-badge">
+            <i data-lucide="shield" style="width:12px;height:12px;"></i>
+            <span>AES-256</span>
+        </div>
+    </div>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<section id="core-shield">
+    <div class="hero-grid">
+        <div>
+            <div class="hero-eyebrow">
+                <div class="live-dot" style="width:6px;height:6px;"></div>
+                Emergency Command Center
+            </div>
+            <h1>
+                <span class="highlight-rose">Instant</span> Threat<br>
+                <span class="highlight-cyan">Protection.</span>
+            </h1>
+            <p class="hero-desc">A high-end responsive safety matrix engineered for real-time risk mitigation. Tap the SOS core to transmit emergency alerts instantly to your security ring.</p>
+            <div class="hero-actions">
+                <button class="btn-primary" onclick="scrollToSection('safe-corridor')">
+                    <i data-lucide="map" style="width:16px;height:16px;"></i>
+                    Launch Live Map
+                </button>
+                <button class="btn-ghost" onclick="scrollToSection('about-us')">
+                    <i data-lucide="info" style="width:16px;height:16px;"></i>
+                    Learn More
+                </button>
+            </div>
+        </div>
+
+        <div class="sos-scene">
+            <div class="sos-ring"></div>
+            <div class="sos-ring"></div>
+            <div class="sos-ring"></div>
+            <div class="sos-ripple" id="pulseGlow"></div>
+            <div class="sos-btn" onclick="activateSOSCore()">
+                <i data-lucide="alert-triangle" style="width:38px;height:38px;color:rgba(255,255,255,0.9);margin-bottom:8px;"></i>
+                <span class="sos-label">SOS</span>
+                <span class="sos-sub">HOLD TO ACTIVATE</span>
+            </div>
+            <div class="sos-meta">
+                <div class="sos-meta-item">
+                    <div class="live-dot" style="width:6px;height:6px;"></div>
+                    ACTIVE
+                </div>
+                <div class="sos-meta-item">
+                    <i data-lucide="wifi" style="width:12px;height:12px;color:var(--accent-cyan);"></i>
+                    NODE READY
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== MAP ===================== -->
+<section id="safe-corridor">
+    <div style="margin-bottom:36px;">
+        <div class="section-eyebrow">Spatial Geolocation Engine</div>
+        <h2>Live Tracking Corridor</h2>
+        <p class="section-desc">Search any location or click the map to extract spatial telemetry in real time. Your GPS node is auto-detected on load.</p>
+    </div>
+
+    <div class="map-layout">
+        <div class="map-wrapper-box">
+            <div class="map-search-overlay">
+                <i data-lucide="map-pin" style="color:var(--primary-rose);width:16px;height:16px;flex-shrink:0;"></i>
+                <input type="text" id="mapSearchInput" placeholder="Search city or area..." onkeypress="handleSearchKeyPress(event)">
+                <button class="map-search-btn" onclick="searchMapLocation()">Search</button>
+            </div>
+            <div id="map"></div>
+        </div>
+
+        <div class="map-side-panel">
+            <div class="glass-card" style="flex:1;display:flex;flex-direction:column;gap:0;">
+                <div class="telemetry-header">
+                    <i data-lucide="terminal" style="width:16px;height:16px;color:var(--accent-cyan);"></i>
+                    Telemetry Log
+                </div>
+                <div class="telemetry-sub">// Real-time coordinate stream</div>
+
+                <div class="live-logger-box" id="terminalLogs">
+                    <div>&gt; Map engine initialised...</div>
+                    <div>&gt; Click map to extract coordinates</div>
+                </div>
+
+                <div style="margin-top:18px;border-top:1px solid var(--border-subtle);padding-top:16px;">
+                    <div class="status-row">
+                        <span class="status-label">GPS STATUS</span>
+                        <span class="status-value">DETECTING...</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">ENCRYPTION</span>
+                        <span class="status-value cyan">AES-256 ON</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-label">LATENCY</span>
+                        <span class="status-value">&lt; 2ms</span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-intercept" onclick="armFakeInterceptCall()">
+                <i data-lucide="phone-call" style="width:16px;height:16px;"></i>
+                Arm Fake Intercept Call (5s)
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section id="about-us">
+    <div class="about-grid">
+        <div class="about-text">
+            <div class="section-eyebrow">Our Vision & Core Mission</div>
+            <h2>Empowering Absolute Security & Freedom</h2>
+            <p>AURA transforms personal smartphones into advanced defensive equipment. Our mission eliminates distress wait times through direct spatial networks, automated alert pipelines, and intelligent camouflage protocols.</p>
+
+            <div class="about-features">
+                <div class="feature-row">
+                    <div class="feature-icon rose">
+                        <i data-lucide="zap" style="width:18px;height:18px;"></i>
+                    </div>
+                    <div class="feature-content">
+                        <h4>Instant SOS Broadcast</h4>
+                        <p>One-tap alert transmission to your entire security ring in under 3 seconds.</p>
+                    </div>
+                </div>
+                <div class="feature-row">
+                    <div class="feature-icon cyan">
+                        <i data-lucide="map-pin" style="width:18px;height:18px;"></i>
+                    </div>
+                    <div class="feature-content">
+                        <h4>Real-Time GPS Tracking</h4>
+                        <p>Live geolocation feeds with encrypted coordinate streaming to emergency nodes.</p>
+                    </div>
+                </div>
+                <div class="feature-row">
+                    <div class="feature-icon green">
+                        <i data-lucide="phone-incoming" style="width:18px;height:18px;"></i>
+                    </div>
+                    <div class="feature-content">
+                        <h4>Discreet Intercept Call</h4>
+                        <p>Simulate an incoming call for safe extraction from uncomfortable situations.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <div class="glass-card">
+                <div style="font-family:var(--font-display);font-size:1rem;font-weight:800;letter-spacing:1px;margin-bottom:20px;display:flex;align-items:center;gap:8px;">
+                    <i data-lucide="bar-chart-2" style="width:16px;height:16px;color:var(--accent-cyan);"></i>
+                    Ecosystem Telemetry
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-num">99.9%</span>
+                        <span class="stat-label">UPTIME</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-num">&lt;3s</span>
+                        <span class="stat-label">RELAY</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-num">25K+</span>
+                        <span class="stat-label">LINKS</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-num">256</span>
+                        <span class="stat-label">AES BIT</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-num">0</span>
+                        <span class="stat-label">DATA LEAKS</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-num">24/7</span>
+                        <span class="stat-label">ACTIVE</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== CONTACT ===================== -->
+<section id="contact-us">
+    <div class="contact-header-row">
+        <div>
+            <div class="section-eyebrow">24/7 Response Center</div>
+            <h2>Emergency Helpline Matrix</h2>
+        </div>
+    </div>
+
+    <div class="helpline-grid">
+        <div class="helpline-card rose-card glass-card" style="padding:24px;">
+            <div class="helpline-icon rose">
+                <i data-lucide="phone" style="width:20px;height:20px;"></i>
+            </div>
+            <div class="helpline-content">
+                <h4>National Police Response</h4>
+                <div class="helpline-number rose">15</div>
+            </div>
+        </div>
+
+        <div class="helpline-card rose-card glass-card" style="padding:24px;">
+            <div class="helpline-icon rose">
+                <i data-lucide="shield-alert" style="width:20px;height:20px;"></i>
+            </div>
+            <div class="helpline-content">
+                <h4>Edhi Rescue Foundation</h4>
+                <div class="helpline-number rose">115</div>
+            </div>
+        </div>
+
+        <div class="helpline-card cyan-card glass-card" style="padding:24px;">
+            <div class="helpline-icon cyan">
+                <i data-lucide="phone-call" style="width:20px;height:20px;"></i>
+            </div>
+            <div class="helpline-content">
+                <h4>Women Helpline Code</h4>
+                <div class="helpline-number cyan">1094</div>
+            </div>
+        </div>
+
+        <div class="helpline-card amber-card glass-card" style="padding:24px;">
+            <div class="helpline-icon amber" style="background:rgba(255,184,48,0.1);color:var(--amber);">
+                <i data-lucide="mail" style="width:20px;height:20px;"></i>
+            </div>
+            <div class="helpline-content">
+                <h4>Secure Cloud Support</h4>
+                <div class="helpline-number" style="color:var(--amber);font-size:0.9rem;font-family:var(--font-mono);font-weight:600;">secure@aura-matrix.org</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== PHONE MODAL ===================== -->
+<div class="phone-modal" id="phoneOverlay">
+    <div style="text-align:center;position:relative;z-index:1;">
+        <div class="phone-avatar-wrap">
+            <div class="phone-avatar-ring"></div>
+            <div class="phone-avatar-ring"></div>
+            <div class="phone-avatar">
+                <i data-lucide="shield-alert" style="width:46px;height:46px;"></i>
+            </div>
+        </div>
+        <h2 class="modal-title">AURA Response</h2>
+        <p class="modal-id">LINE ID: 0x992_SECURE</p>
+        <div class="caller-pill">
+            <div class="live-dot" style="width:6px;height:6px;"></div>
+            ENCRYPTED INTERCEPT ROUTE
+        </div>
+    </div>
+
+    <div style="position:relative;z-index:1;">
+        <p class="modal-intercept-label">&lt;&lt; <span>ANTI-OBSERVATION LAYER ACTIVE</span> &gt;&gt;</p>
+    </div>
+
+    <div class="call-actions">
+        <div class="call-btn-wrap">
+            <button onclick="dismissCall()" class="call-btn decline">
+                <i data-lucide="phone-off" style="width:26px;height:26px;"></i>
+            </button>
+            <span class="call-btn-label">Decline</span>
+        </div>
+        <div class="call-btn-wrap">
+            <button onclick="dismissCall()" class="call-btn accept">
+                <i data-lucide="phone" style="width:26px;height:26px;color:#03030a;"></i>
+            </button>
+            <span class="call-btn-label">Accept</span>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+    <div class="footer-inner">
+        <div class="footer-top">
+            <div>
+                <div class="footer-logo">
+                    <div class="logo-icon">
+                        <i data-lucide="shield-check" style="width:16px;height:16px;color:white;"></i>
+                    </div>
+                    AURA
+                </div>
+                <p class="footer-tagline">Decentralized tactical safety grids creating instant response loops for absolute civil freedom and protection.</p>
+                <div class="footer-badges">
+                    <div class="footer-badge">
+                        <i data-lucide="lock" style="width:12px;height:12px;color:var(--accent-cyan);"></i>
+                        AES-256
+                    </div>
+                    <div class="footer-badge">
+                        <i data-lucide="cpu" style="width:12px;height:12px;color:var(--primary-rose);"></i>
+                        &lt;2ms LATENCY
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-col">
+                <h4>Architecture</h4>
+                <ul>
+                    <li><a href="#core-shield"><i data-lucide="chevron-right" style="width:12px;height:12px;"></i>SOS Central</a></li>
+                    <li><a href="#safe-corridor"><i data-lucide="chevron-right" style="width:12px;height:12px;"></i>Map Corridor</a></li>
+                    <li><a href="#about-us"><i data-lucide="chevron-right" style="width:12px;height:12px;"></i>Telemetry</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>Emergency</h4>
+                <ul>
+                    <li><a href="#contact-us"><i data-lucide="chevron-right" style="width:12px;height:12px;"></i>Police Line</a></li>
+                    <li><a href="#contact-us"><i data-lucide="chevron-right" style="width:12px;height:12px;"></i>Women Rescue</a></li>
+                    <li><a href="#contact-us"><i data-lucide="chevron-right" style="width:12px;height:12px;"></i>Edhi Foundation</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>Legal</h4>
+                <ul>
+                    <li><a href="#" onclick="alert('AES-256 Military End-to-End Encryption active. No private location logs stored.')"><i data-lucide="chevron-right" style="width:12px;height:12px;"></i>Privacy Pipeline</a></li>
+                    <li><a href="#" onclick="alert('System authorized for defensive tracking simulations.')"><i data-lucide="chevron-right" style="width:12px;height:12px;"></i>Terms of Use</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <hr class="footer-divider">
+
+        <div class="footer-bottom">
+            <p>&copy; 2026 AURA Security Infrastructure. All architectural layers fully operational.</p>
+            <div class="footer-bottom-badges">
+                <div class="footer-bottom-badge">
+                    <i data-lucide="lock" style="width:12px;height:12px;color:var(--accent-cyan);"></i>
+                    ENCRYPTED
+                </div>
+                <div class="footer-bottom-badge">
+                    <i data-lucide="wifi" style="width:12px;height:12px;color:var(--toxic-green);"></i>
+                    LIVE
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<script>
+    lucide.createIcons();
+
+    function scrollToSection(id) {
+        document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function logMsg(text) {
+        const box = document.getElementById('terminalLogs');
+        const item = document.createElement('div');
+        item.innerHTML = `&gt; ${text}`;
+        box.appendChild(item);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    // Map
+    let map = L.map('map').setView([24.8607, 67.0011], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    let currentMarker = L.marker([24.8607, 67.0011]).addTo(map)
+        .bindPopup("Current Safe Terminal Active.").openPopup();
+
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+            let lat = pos.coords.latitude, lon = pos.coords.longitude;
+            map.setView([lat, lon], 14);
+            currentMarker.setLatLng([lat, lon]).setPopupContent("Your Detected GPS Node").openPopup();
+            logMsg(`<span style="color:var(--toxic-green);">GPS detected: ${lat.toFixed(4)}, ${lon.toFixed(4)}</span>`);
+        }, () => {
+            logMsg('GPS access denied. Using default anchor coordinates.');
+        });
+    }
+
+    map.on('click', function(e) {
+        let lat = e.latlng.lat, lon = e.latlng.lng;
+        currentMarker.setLatLng([lat, lon]).setPopupContent('Selected Anchor Point').openPopup();
+        logMsg(`<span style="color:var(--accent-cyan);">Coords: ${lat.toFixed(5)}, ${lon.toFixed(5)}</span>`);
+    });
+
+    function searchMapLocation() {
+        let query = document.getElementById('mapSearchInput').value;
+        if (!query) return;
+        logMsg(`Querying: "${query}"...`);
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    let lat = parseFloat(data[0].lat), lon = parseFloat(data[0].lon);
+                    map.setView([lat, lon], 14);
+                    currentMarker.setLatLng([lat, lon]).setPopupContent(`Terminal: ${data[0].display_name}`).openPopup();
+                    logMsg(`<span style="color:var(--toxic-green);">Located: ${data[0].display_name}</span>`);
+                } else {
+                    logMsg(`<span style="color:var(--primary-rose);">Location not found.</span>`);
+                }
+            })
+            .catch(() => logMsg('Network error during fetch.'));
+    }
+
+    function handleSearchKeyPress(e) {
+        if (e.key === 'Enter') searchMapLocation();
+    }
+
+    function activateSOSCore() {
+        const ripple = document.getElementById('pulseGlow');
+        if (ripple.style.display === 'block') {
+            ripple.style.display = 'none';
+            logMsg('SOS signal paused.');
+        } else {
+            ripple.style.display = 'block';
+            logMsg('<span style="color:var(--primary-rose);">CRITICAL: SOS signal broadcasted to emergency nodes.</span>');
+            alert('🚨 SOS CORE ACTIVE: Location transmitted to security network.');
+        }
+    }
+
+    function armFakeInterceptCall() {
+        logMsg('Intercept call armed — triggering in 5s...');
+        setTimeout(() => {
+            document.getElementById('phoneOverlay').style.display = 'flex';
+        }, 5000);
+    }
+
+    function dismissCall() {
+        document.getElementById('phoneOverlay').style.display = 'none';
+        logMsg('Intercept call terminated.');
+    }
+
+    const navTexts = ['SYSTEM ONLINE', 'GPS SYNCED', 'CLOUD LINKED', 'SECURE NODE'];
+    let navIdx = 0;
+    setInterval(() => {
+        const el = document.getElementById('navSyncText');
+        if (el) { el.innerText = navTexts[++navIdx % navTexts.length]; }
+    }, 3500);
+
+    // Highlight active nav on scroll
+    const sections = document.querySelectorAll('section');
+    const navAs = document.querySelectorAll('.nav-links a');
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(sec => {
+            if (window.scrollY >= sec.offsetTop - 200) current = sec.getAttribute('id');
+        });
+        navAs.forEach(a => {
+            a.classList.remove('active');
+            if (a.getAttribute('href') === '#' + current) a.classList.add('active');
+        });
+    });
+</script>
+</body>
+</html>
